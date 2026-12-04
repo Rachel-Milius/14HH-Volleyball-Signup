@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>14HH Volleyball Sign Up</title>
+<style>
+  :root {
+    --sand: #f3ead8;
+    --card: #fffdf8;
+    --ink: #1c2b3a;
+    --muted: #5d6b79;
+    --line: #d9cfb8;
+    --accent: #1f6f8b;
+    --accent-dark: #17566c;
+    --full: #a33b3b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--sand);
+    color: var(--ink);
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+  main {
+    width: 100%;
+    max-width: 460px;
+    background: var(--card);
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    padding: 28px 24px 24px;
+  }
+  h1 { margin: 0 0 20px; font-size: 1.6rem; line-height: 1.2; }
+  label.field { display: block; font-weight: 700; margin-bottom: 6px; }
+  input[type="text"] {
+    width: 100%;
+    padding: 12px;
+    font-size: 1rem;
+    border: 2px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+  }
+  input[type="text"]:focus, button:focus-visible, .slot:focus-within {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  fieldset { border: 0; padding: 0; margin: 22px 0 0; }
+  legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
+  .head, .slot {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 12px;
+  }
+  .head { color: var(--muted); font-size: 0.85rem; padding: 0 12px 6px; }
+  .slot {
+    padding: 12px;
+    border: 2px solid var(--line);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: #fff;
+    cursor: pointer;
+  }
+  .slot.checked { border-color: var(--accent); background: #eaf4f7; }
+  .slot.full { opacity: 0.55; cursor: not-allowed; }
+  .slot span.time { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; }
+  .slot input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .left { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .full .left { color: var(--full); font-weight: 700; }
+  button {
+    width: 100%;
+    margin-top: 18px;
+    padding: 14px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #fff;
+    background: var(--accent);
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: var(--accent-dark); }
+  button:disabled { opacity: 0.6; cursor: wait; }
+  #msg { min-height: 1.4em; margin: 14px 0 0; font-weight: 700; }
+  #msg.ok { color: #226b3a; }
+  #msg.err { color: var(--full); }
+  @media (prefers-color-scheme: dark) {
+    :root { --sand: #141c24; --card: #1c2733; --ink: #eef2f5; --muted: #9fb0bf; --line: #34465a; --accent: #4aa8c7; --accent-dark: #67bad6; --full: #e07a7a; }
+    input[type="text"], .slot { background: #16202a; }
+    .slot.checked { background: #1d3442; }
+    button { color: #0d1a22; }
+    #msg.ok { color: #7fd197; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>14HH Volleyball Sign Up</h1>
+
+  <div id="signup">
+    <label class="field" for="name">Name</label>
+    <input type="text" id="name" autocomplete="name" required>
+
+    <fieldset>
+      <legend>Check all that apply</legend>
+      <div class="head"><span>Time slot</span><span>Spots remaining</span></div>
+      <div id="slots"></div>
+    </fieldset>
+
+    <button type="button" id="submit">Submit</button>
+    <p id="msg" role="status" aria-live="polite"></p>
+  </div>
+</main>
+
+<script>
+  // 1. Paste your Google Apps Script web app URL between the quotes:
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby7os6YN1EQCwIzbJik6EUTztCq-mCwxSd_6FLl6skogzMRqKNy1uzJSTPQTrn5xRxECw/exec";
+
+  // Fallback list, used until the sheet responds.
+  const DEFAULT_SLOTS = ["7:00 PM", "8:00 PM", "9:00 PM", "10:00 PM"];
+
+  const slotsEl = document.getElementById("slots");
+  const msgEl = document.getElementById("msg");
+  const btn = document.getElementById("submit");
+  const nameEl = document.getElementById("name");
+
+  function say(text, kind) {
+    msgEl.textContent = text;
+    msgEl.className = kind || "";
+  }
+
+  function render(slots) {
+    slotsEl.innerHTML = "";
+    slots.forEach(function (s) {
+      const full = s.remaining !== null && s.remaining <= 0;
+      const row = document.createElement("label");
+      row.className = "slot" + (full ? " full" : "");
+
+      const time = document.createElement("span");
+      time.className = "time";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.value = s.time;
+      cb.disabled = full;
+      cb.addEventListener("change", function () {
+        row.classList.toggle("checked", cb.checked);
+      });
+      time.appendChild(cb);
+      time.appendChild(document.createTextNode(s.time));
+
+      const left = document.createElement("span");
+      left.className = "left";
+      left.textContent = s.remaining === null ? "\u2014" : (full ? "Full" : s.remaining);
+
+      row.appendChild(time);
+      row.appendChild(left);
+      slotsEl.appendChild(row);
+    });
+  }
+
+  function loadSlots() {
+    render(DEFAULT_SLOTS.map(function (t) { return { time: t, remaining: null }; }));
+    if (!SCRIPT_URL) return;
+    fetch(SCRIPT_URL)
+      .then(function (r) { return r.json(); })
+      .then(function (data) { render(data.slots); })
+      .catch(function () { say("Couldn\u2019t load spots remaining. Refresh to try again.", "err"); });
+  }
+
+  btn.addEventListener("click", function () {
+    const name = nameEl.value.trim();
+    const picked = Array.prototype.map.call(
+      slotsEl.querySelectorAll("input:checked"), function (c) { return c.value; });
+
+    if (!name) { say("Enter your name.", "err"); nameEl.focus(); return; }
+    if (!picked.length) { say("Check at least one time slot.", "err"); return; }
+    if (!SCRIPT_URL) { say("Form isn\u2019t connected to a sheet yet. Add the script URL.", "err"); return; }
+
+    btn.disabled = true;
+    say("Submitting\u2026");
+
+    fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ name: name, slots: picked })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res.error) throw new Error(res.error);
+        nameEl.value = "";
+        say("You\u2019re signed up, " + name + ".", "ok");
+        loadSlots();
+      })
+      .catch(function (e) {
+        say(e.message && e.message !== "Failed to fetch" ? e.message : "Something went wrong. Try again.", "err");
+      })
+      .finally(function () { btn.disabled = false; });
+  });
+
+  loadSlots();
+</script>
+</body>
+</html>
