@@ -194,6 +194,10 @@
         if (res.error) throw new Error(res.error);
         nameEl.value = "";
         say("You\u2019re signed up, " + name + ".", "ok");
+        const link = document.createElement("a");
+        link.href = "roster.html";
+        link.textContent = " See who\u2019s signed up";
+        msgEl.appendChild(link);
         loadSlots();
       })
       .catch(function (e) {
