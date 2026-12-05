@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>14HH Volleyball Roster</title>
+<style>
+  :root {
+    --sand: #f3ead8;
+    --card: #fffdf8;
+    --ink: #1c2b3a;
+    --muted: #777;
+    --line: #d9cfb8;
+    --head: #d9eaf0;
+    --accent: #1f6f8b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--sand);
+    color: var(--ink);
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    padding: 32px 16px;
+    display: flex;
+    justify-content: center;
+  }
+  main {
+    width: 100%;
+    max-width: 760px;
+    background: var(--card);
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    padding: 28px 24px 24px;
+  }
+  h1 { margin: 0 0 6px; font-size: 1.6rem; line-height: 1.2; }
+  .sub { margin: 0 0 18px; color: var(--muted); }
+  .sub a { color: var(--accent); font-weight: 700; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 520px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; }
+  th { background: var(--head); text-align: center; font-size: 1.05rem; }
+  td.num, th.num { width: 44px; text-align: center; color: var(--muted); background: rgba(128,128,128,0.1); }
+  td { height: 36px; }
+  #status { margin: 14px 0 0; color: var(--muted); }
+  #status.err { color: #a33b3b; font-weight: 700; }
+  @media (prefers-color-scheme: dark) {
+    :root { --sand: #141c24; --card: #1c2733; --ink: #eef2f5; --muted: #9fb0bf; --line: #34465a; --head: #1d3442; --accent: #4aa8c7; }
+    #status.err { color: #e07a7a; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>14HH Volleyball Roster</h1>
+  <p class="sub">Who has signed up so far. Empty rows are open spots. <a href="index.html">Back to sign up</a></p>
+  <div class="wrap">
+    <table>
+      <thead><tr id="head"></tr></thead>
+      <tbody id="body"></tbody>
+    </table>
+  </div>
+  <p id="status">Loading&hellip;</p>
+</main>
+
+<script>
+  // Paste the same Apps Script web app URL you used on the sign up page:
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby7os6YN1EQCwIzbJik6EUTztCq-mCwxSd_6FLl6skogzMRqKNy1uzJSTPQTrn5xRxECw/exec";
+
+  const statusEl = document.getElementById("status");
+
+  function render(data) {
+    const slots = data.slots;
+    const rows = Math.max(data.capacity, ...slots.map(function (s) { return s.names.length; }));
+
+    const head = document.getElementById("head");
+    head.innerHTML = "";
+    const corner = document.createElement("th");
+    corner.className = "num";
+    corner.textContent = "#";
+    head.appendChild(corner);
+    slots.forEach(function (s) {
+      const th = document.createElement("th");
+      th.textContent = s.time;
+      head.appendChild(th);
+    });
+
+    const body = document.getElementById("body");
+    body.innerHTML = "";
+    for (let i = 0; i < rows; i++) {
+      const tr = document.createElement("tr");
+      const n = document.createElement("td");
+      n.className = "num";
+      n.textContent = i + 1;
+      tr.appendChild(n);
+      slots.forEach(function (s) {
+        const td = document.createElement("td");
+        td.textContent = s.names[i] || "";
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    }
+    statusEl.className = "";
+    statusEl.textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + ". Refresh the page to see new sign-ups.";
+  }
+
+  if (!SCRIPT_URL) {
+    statusEl.className = "err";
+    statusEl.textContent = "Add the script URL to connect this page to the sheet.";
+  } else {
+    fetch(SCRIPT_URL + "?view=roster")
+      .then(function (r) { return r.json(); })
+      .then(render)
+      .catch(function () {
+        statusEl.className = "err";
+        statusEl.textContent = "Couldn\u2019t load the roster. Refresh to try again.";
+      });
+  }
+</script>
+</body>
+</html>
